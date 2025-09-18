@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Employee Leave Card</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #f4f4f4;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .card-info {
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .card-info label {
+      font-weight: bold;
+    }
+
+    .card-info input {
+      padding: 5px;
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+      font-size: 14px;
+    }
+
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+
+    th, td {
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #e2e2e2;
+    }
+
+    button, input[type="submit"] {
+      margin-top: 10px;
+      padding: 8px 15px;
+      background-color: #007BFF;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover, input[type="submit"]:hover {
+      background-color: #0056b3;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+      background-color: #fff;
+      padding: 15px;
+      border: 1px solid #ccc;
+    }
+
+    form input {
+      padding: 5px;
+      font-size: 14px;
+    }
+
+    .delete-btn {
+      background-color: red;
+    }
+
+    .delete-btn:hover {
+      background-color: darkred;
+    }
+  </style>
+
+  <!-- SheetJS for Excel Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <h1>Employee Leave Card</h1>
+
+  <div class="card-info">
+    <label>Name:</label> 
+    <input type="text" id="employeeName" value="DALANANGBAYAN, J.">
+    <label>Office/Division:</label> 
+    <input type="text" id="employeeOffice">
+    <label>1st Day of Service:</label> 
+    <input type="date" id="firstDay">
+  </div>
+
+  <table id="leaveTable">
+    <thead>
+      <tr>
+        <th rowspan="2">Period</th>
+        <th rowspan="2">Particulars</th>
+        <th colspan="3">Vacation Leave</th>
+        <th colspan="3">Sick Leave</th>
+        <th rowspan="2">Date & Action Taken</th>
+        <th rowspan="2">Delete</th>
+      </tr>
+      <tr>
+        <th>Earned</th>
+        <th>Abs. W/P</th>
+        <th>Balance</th>
+        <th>Earned</th>
+        <th>Abs. W/P</th>
+        <th>Balance</th>
+      </tr>
+    </thead>
+    <tbody id="leaveBody">
+      <!-- Data rows inserted here -->
+    </tbody>
+  </table>
+
+  <!-- Form to Add Row -->
+  <form id="leaveForm">
+    <input type="text" id="period" placeholder="Period" required>
+    <input type="text" id="particulars" placeholder="Particulars">
+    <input type="text" id="vlEarned" placeholder="VL Earned" required oninput="updateBalances()">
+    <input type="text" id="vlAbs" placeholder="VL Abs. W/P" oninput="updateBalances()">
+    <input type="text" id="vlBal" placeholder="VL Balance" readonly>
+    <input type="text" id="slEarned" placeholder="SL Earned" oninput="updateBalances()">
+    <input type="text" id="slAbs" placeholder="SL Abs. W/P" oninput="updateBalances()">
+    <input type="text" id="slBal" placeholder="SL Balance" readonly>
+    <input type="text" id="remarks" placeholder="Remarks / Action">
+    <input type="submit" value="Add Entry">
+  </form>
+
+  <div class="controls">
+    <button onclick="printPage()">🖨️ Print</button>
+    <button onclick="exportToExcel()">📄 Export to Excel</button>
+    <button onclick="clearAll()">🗑️ Clear All</button>
+  </div>
+
+  <script>
+    let leaveData = JSON.parse(localStorage.getItem('leaveData')) || [];
+
+    function renderTable() {
+      const tbody = document.getElementById("leaveBody");
+      tbody.innerHTML = "";
+
+      leaveData.forEach((entry, index) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${entry.period}</td>
+          <td>${entry.particulars}</td>
+          <td>${entry.vlEarned}</td>
+          <td>${entry.vlAbs}</td>
+          <td>${entry.vlBal}</td>
+          <td>${entry.slEarned}</td>
+          <td>${entry.slAbs}</td>
+          <td>${entry.slBal}</td>
+          <td>${entry.remarks}</td>
+          <td><button class="delete-btn" onclick="deleteRow(${index})">✖</button></td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function saveData() {
+      localStorage.setItem('leaveData', JSON.stringify(leaveData));
+    }
+
+    function deleteRow(index) {
+      if (confirm("Are you sure you want to delete this row?")) {
+        leaveData.splice(index, 1);
+        saveData();
+        renderTable();
+      }
+    }
+
+    function clearAll() {
+      if (confirm("This will remove all data. Continue?")) {
+        leaveData = [];
+        saveData();
+        renderTable();
+      }
+    }
+
+    function printPage() {
+      window.print();
+    }
+
+    function updateBalances() {
+      const vlEarned = parseFloat(document.getElementById("vlEarned").value) || 0;
+      const vlAbs = parseFloat(document.getElementById("vlAbs").value) || 0;
+      const slEarned = parseFloat(document.getElementById("slEarned").value) || 0;
+      const slAbs = parseFloat(document.getElementById("slAbs").value) || 0;
+
+      document.getElementById("vlBal").value = (vlEarned - vlAbs).toFixed(3);
+      document.getElementById("slBal").value = (slEarned - slAbs).toFixed(3);
+    }
+
+    document.getElementById("leaveForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const vlEarned = parseFloat(document.getElementById("vlEarned").value) || 0;
+      const vlAbs = parseFloat(document.getElementById("vlAbs").value) || 0;
+      const vlBal = (vlEarned - vlAbs).toFixed(3);
+
+      const slEarned = parseFloat(document.getElementById("slEarned").value) || 0;
+      const slAbs = parseFloat(document.getElementById("slAbs").value) || 0;
+      const slBal = (slEarned - slAbs).toFixed(3);
+
+      const newEntry = {
+        period: document.getElementById("period").value,
+        particulars: document.getElementById("particulars").value,
+        vlEarned: vlEarned.toFixed(3),
+        vlAbs: vlAbs.toFixed(3),
+        vlBal: vlBal,
+        slEarned: slEarned.toFixed(3),
+        slAbs: slAbs.toFixed(3),
+        slBal: slBal,
+        remarks: document.getElementById("remarks").value
+      };
+
+      leaveData.push(newEntry);
+      saveData();
+      renderTable();
+      this.reset();
+    });
+
+    function exportToExcel() {
+      const table = document.getElementById("leaveTable");
+
+      // Convert HTML table to workbook
+      const wb = XLSX.utils.table_to_book(table, { sheet: "Leave Card" });
+
+      // Add export timestamp
+      const ws = wb.Sheets["Leave Card"];
+      const now = new Date();
+      const timestamp = now.toLocaleString();
+      XLSX.utils.sheet_add_aoa(ws, [["Exported on:", timestamp]], { origin: -1 });
+
+      // Create safe filename
+      let name = document.getElementById("employeeName").value.trim();
+      if (!name) name = "Employee";
+      const safeName = name.replace(/[^a-z0-9]/gi, "_");
+      const filename = `${safeName}_Leave_Card.xlsx`;
+
+      // Export
+      XLSX.writeFile(wb, filename);
+    }
+
+    // Initial render
+    renderTable();
+  </script>
+
+</body>
+</html>
